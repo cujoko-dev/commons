@@ -24,11 +24,11 @@ def rename_bak_paths(path: Path, bakfix: str = "bak") -> None:
         for k in range(n, 0, -1):
             if path.is_dir():
                 (path.parent / f"{path.name}-{bakfix}-{k}").rename(
-                    (path.parent / f"{path.name}-{bakfix}-{k + 1}")
+                    path.parent / f"{path.name}-{bakfix}-{k + 1}"
                 )
             else:
                 (path.parent / f"{path.stem}-{bakfix}-{k}{path.suffix}").rename(
-                    (path.parent / f"{path.stem}-{bakfix}-{k + 1}{path.suffix}")
+                    path.parent / f"{path.stem}-{bakfix}-{k + 1}{path.suffix}"
                 )
 
     if path.is_dir():

@@ -2,22 +2,35 @@ from pathlib import Path
 
 import pytest
 
-from cjk_commons.settings import OrderedDictMergeException, get_settings, merge
+from cjk_commons.settings import (
+    OrderedDictMergeException,
+    get_attribute,
+    get_path_attribute,
+    get_settings,
+    merge,
+)
 from cjk_commons.zip import extract_from_zip, write_to_zip
 
 
-def test_get_settings_1():
-    with pytest.raises(Exception) as exc:
-        get_settings(app_name="bla", app_author="bla")
-
-        assert exc == "Settings file does not exist"
+def test_missing_settings_return_empty_dict(tmp_path, monkeypatch):
+    monkeypatch.setattr("cjk_commons.settings.user_data_dir", lambda *a, **kw: tmp_path)
+    assert get_settings(tmp_path / "missing.yaml") == {}
 
 
-def test_get_settings_2():
-    with pytest.raises(Exception) as exc:
-        get_settings(Path("bla.yaml"))
+def test_settings_fall_back_to_user_directory(tmp_path, monkeypatch):
+    monkeypatch.setattr("cjk_commons.settings.user_data_dir", lambda *a, **kw: tmp_path)
+    (tmp_path / "settings.yaml").write_text("value: 42\n", encoding="utf-8")
+    assert get_settings(tmp_path / "other" / "settings.yaml", app_name="demo") == {
+        "value": 42
+    }
 
-        assert exc == "Argument 'app_name' does not exist"
+
+def test_settings_precedence_for_values_and_paths(tmp_path):
+    kwargs = {"name": "cli", "path": tmp_path}
+    settings = {"name": "config", "path": str(tmp_path.parent)}
+    assert get_attribute(kwargs, "name", settings, "name") == "config"
+    assert get_path_attribute(kwargs, "path", settings, "path") == tmp_path
+    assert get_path_attribute({}, "path", settings, "path") == tmp_path.parent
 
 
 def test_get_settings_3():
@@ -39,12 +52,15 @@ def test_merge_2():
         merge(a, b)
 
 
-def test_merge_3():
-    a = {"b": {"a", 1}}
-    b = {"b": {"b", 2}}
-    c = merge(a, b)
+def test_merge_nested_dictionaries():
+    a = {"b": {"a": 1}}
+    b = {"b": {"b": 2}}
+    assert merge(a, b) == {"b": {"a": 1, "b": 2}}
 
-    assert isinstance(c, dict)
+
+def test_merge_reports_nested_conflict():
+    with pytest.raises(OrderedDictMergeException, match=r"Conflict at 'b\.a'"):
+        merge({"b": {"a": 1}}, {"b": {"a": 2}})
 
 
 def test_extract_from_zip(tmpdir):

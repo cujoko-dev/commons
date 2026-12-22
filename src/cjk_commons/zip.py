@@ -2,7 +2,6 @@ import os
 import time
 import zipfile
 from pathlib import Path
-from typing import List
 
 from loguru import logger
 
@@ -20,7 +19,7 @@ def extract_from_zip(zip_path: Path, dir_path: Path) -> None:
 
 
 def write_to_zip(
-    zip_path: Path, in_path: Path, file_paths: List[Path] | None = None
+    zip_path: Path, in_path: Path, file_paths: list[Path] | None = None
 ) -> float:
     """Добавить в архив"""
 
@@ -43,8 +42,7 @@ def write_to_zip(
                     zip_file.write(file_path, file_path.relative_to(in_path))
                     file_stat_result = file_path.stat()  # todo
 
-                    if mtime < file_stat_result.st_mtime:
-                        mtime = file_stat_result.st_mtime
+                    mtime = max(mtime, file_stat_result.st_mtime)
 
         return mtime
 

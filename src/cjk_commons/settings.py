@@ -30,12 +30,11 @@ def get_attribute(
         if not isinstance(result, type__) and default is not None:
             raise TypeError(f"{kwargs_key}" if kwargs_key else None)
 
-    if settings is not None and settings_key is not None:
-        if settings_key in settings:
-            result = settings[settings_key]
+    if settings is not None and settings_key is not None and settings_key in settings:
+        result = settings[settings_key]
 
-            if not isinstance(result, type__) and default is not None:
-                raise TypeError(f"{settings_key}" if settings_key else None)
+        if not isinstance(result, type__) and default is not None:
+            raise TypeError(f"{settings_key}" if settings_key else None)
 
     if result is None:
         result = default
@@ -67,17 +66,13 @@ def get_path_attribute(
         if not isinstance(result, Path):
             raise TypeError(f"{kwargs_key}" if kwargs_key else None)
 
-    elif settings is not None and settings_key is not None:
-        if settings_key in settings:
-            result_str = settings[settings_key]
+    elif settings is not None and settings_key is not None and settings_key in settings:
+        result_str = settings[settings_key]
 
-            if not isinstance(result_str, str):
-                raise TypeError(f"{settings_key}" if settings_key else None)
+        if not isinstance(result_str, str):
+            raise TypeError(f"{settings_key}" if settings_key else None)
 
-            result = Path(result_str)
-
-            if not isinstance(result, Path):
-                raise TypeError(f"{settings_key}" if settings_key else None)
+        result = Path(result_str)
 
     if result is None and isinstance(default_path, Path):
         result = default_path
@@ -138,18 +133,16 @@ def merge(a: dict, b: dict, path=None) -> dict:
     if path is None:
         path = []
 
-    for key in b:
+    for key, value in b.items():
         if key in a:
-            if isinstance(a[key], dict) and isinstance(b[key], dict):
-                merge(a[key], b[key], path + [str(key)])
-            elif a[key] == b[key]:
-                pass
-            else:
+            if isinstance(a[key], dict) and isinstance(value, dict):
+                merge(a[key], value, path + [str(key)])
+            elif a[key] != value:
                 raise OrderedDictMergeException(
-                    f'Conflict at \'{".".join(path + [str(key)])}\''
+                    f"Conflict at '{'.'.join(path + [str(key)])}'"
                 )
         else:
-            a[key] = b[key]
+            a[key] = value
 
     return a
 
